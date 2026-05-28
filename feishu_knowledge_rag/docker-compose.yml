@@ -1,0 +1,11 @@
+services:
+  app:
+    build: .
+    container_name: feishu-knowledge-rag
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data

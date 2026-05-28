@@ -1,0 +1,17 @@
+__pycache__/
+.pytest_cache/
+.deps/
+.venv/
+feishu_knowledge_rag/.venv/
+feishu_knowledge_rag/data/
+.env
+*.env
+!.env.example
+feishu_knowledge_rag/.env
+generated/*
+!generated/.gitkeep
+data/
+outputs/
+dist/
+*.zip
+*.pyc
