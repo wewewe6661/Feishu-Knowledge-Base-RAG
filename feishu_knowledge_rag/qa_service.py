@@ -4,13 +4,13 @@ from datetime import datetime
 
 from .models import Answer
 from .storage import MetadataStore
-from .vector_store import InMemoryVectorStore
+from .vector_store import VectorStore
 
 
 class QAService:
     def __init__(
         self,
-        vector_store: InMemoryVectorStore,
+        vector_store: VectorStore,
         metadata_store: MetadataStore,
         api_key: str = "",
         base_url: str = "https://api.openai.com/v1",
@@ -22,31 +22,31 @@ class QAService:
         self.base_url = base_url.rstrip("/")
         self.model = model
 
-    def answer(self, question: str, top_k: int = 4) -> Answer:
+    def answer(self, question: str, top_k: int = 4, conversation_id: str | None = None) -> Answer:
         sources = self.vector_store.search(question, top_k=top_k)
         if not sources:
             answer_text = "知识库中没有检索到足够相关的内容。请确认飞书知识库已同步，或换一种问法。"
             answer = Answer(question=question, answer=answer_text, sources=[], created_at=datetime.now())
-            self.metadata_store.save_question_answer(answer)
+            self.metadata_store.save_question_answer(answer, conversation_id=conversation_id)
             return answer
 
         if self.api_key:
             answer_text = self._call_llm(question, sources)
         else:
-            answer_text = self._cloud_server_answer(question, sources)
+            answer_text = self._local_answer(question, sources)
 
         answer = Answer(question=question, answer=answer_text, sources=sources, created_at=datetime.now())
-        self.metadata_store.save_question_answer(answer)
+        self.metadata_store.save_question_answer(answer, conversation_id=conversation_id)
         return answer
 
-    def _cloud_server_answer(self, question: str, sources) -> str:
+    def _local_answer(self, question: str, sources) -> str:
         context = "\n".join(f"- {result.chunk.content[:180]}" for result in sources)
         return (
-            "Cloud Server Preview Mode：当前未配置大模型 API Key，系统使用已同步知识库片段生成离线回答。\n\n"
+            "当前未配置大模型 API Key，系统使用已同步知识库片段生成本地回答。\n\n"
             f"问题：{question}\n\n"
             "根据检索到的知识库片段，可以优先参考：\n"
             f"{context}\n\n"
-            "配置 LLM_API_KEY 后，云服务器会调用大模型基于这些片段生成更自然的回答。"
+            "配置 LLM_API_KEY 后，系统会调用大模型基于这些片段生成更自然的回答。"
         )
 
     def _call_llm(self, question: str, sources) -> str:

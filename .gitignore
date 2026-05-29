@@ -8,6 +8,7 @@ feishu_knowledge_rag/data/
 *.env
 !.env.example
 feishu_knowledge_rag/.env
+feishu_knowledge_rag/README_INTERVIEW.md
 generated/*
 !generated/.gitkeep
 data/

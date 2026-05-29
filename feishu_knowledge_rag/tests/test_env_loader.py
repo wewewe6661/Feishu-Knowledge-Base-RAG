@@ -33,3 +33,15 @@ def test_load_dotenv_file_does_not_override_existing_env(tmp_path, monkeypatch):
     import os
 
     assert os.getenv("LLM_MODEL") == "from_shell"
+
+
+def test_load_dotenv_file_reads_utf8_bom_files(tmp_path, monkeypatch):
+    env_file = tmp_path / ".env"
+    env_file.write_text("FEISHU_APP_ID=cli_test\n", encoding="utf-8-sig")
+    monkeypatch.delenv("FEISHU_APP_ID", raising=False)
+
+    load_dotenv_file(env_file)
+
+    import os
+
+    assert os.getenv("FEISHU_APP_ID") == "cli_test"

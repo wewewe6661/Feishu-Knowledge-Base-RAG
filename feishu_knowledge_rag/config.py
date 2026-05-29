@@ -20,6 +20,11 @@ class Settings:
     llm_api_key: str
     llm_base_url: str
     llm_model: str
+    embedding_api_key: str
+    embedding_base_url: str
+    embedding_model: str
+    embedding_dimensions: int | None
+    chroma_collection: str
     mysql_host: str
     mysql_port: int
     mysql_user: str
@@ -47,6 +52,10 @@ class Settings:
         return bool(self.llm_api_key)
 
     @property
+    def embedding_configured(self) -> bool:
+        return bool(self.embedding_api_key)
+
+    @property
     def mysql_configured(self) -> bool:
         return all([self.mysql_host, self.mysql_user, self.mysql_database])
 
@@ -58,11 +67,28 @@ def _int_env(name: str, default: int) -> int:
     return int(value)
 
 
+def _optional_int_env(name: str) -> int | None:
+    value = os.getenv(name)
+    if not value:
+        return None
+    return int(value)
+
+
+def _path_env(name: str, default: Path) -> Path:
+    value = os.getenv(name)
+    if not value:
+        return default
+    path = Path(value)
+    if path.is_absolute():
+        return path
+    return BASE_DIR / path
+
+
 def load_dotenv_file(path: Path = ENV_FILE) -> None:
     if not path.exists():
         return
 
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
+    for raw_line in path.read_text(encoding="utf-8-sig").splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
@@ -84,18 +110,23 @@ def load_settings() -> Settings:
         feishu_app_secret=os.getenv("FEISHU_APP_SECRET", ""),
         feishu_app_token=os.getenv("FEISHU_APP_TOKEN", ""),
         feishu_table_id=os.getenv("FEISHU_TABLE_ID", ""),
-        llm_provider=os.getenv("LLM_PROVIDER", "cloud_server"),
+        llm_provider=os.getenv("LLM_PROVIDER", "openai_compatible"),
         llm_api_key=os.getenv("LLM_API_KEY", ""),
         llm_base_url=os.getenv("LLM_BASE_URL", "https://api.openai.com/v1"),
         llm_model=os.getenv("LLM_MODEL", "gpt-4o-mini"),
+        embedding_api_key=os.getenv("EMBEDDING_API_KEY", os.getenv("DASHSCOPE_API_KEY", "")),
+        embedding_base_url=os.getenv("EMBEDDING_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
+        embedding_model=os.getenv("EMBEDDING_MODEL", "text-embedding-v4"),
+        embedding_dimensions=_optional_int_env("EMBEDDING_DIMENSIONS"),
+        chroma_collection=os.getenv("CHROMA_COLLECTION", "feishu_knowledge_base"),
         mysql_host=os.getenv("MYSQL_HOST", ""),
         mysql_port=_int_env("MYSQL_PORT", 3306),
         mysql_user=os.getenv("MYSQL_USER", ""),
         mysql_password=os.getenv("MYSQL_PASSWORD", ""),
         mysql_database=os.getenv("MYSQL_DATABASE", ""),
-        access_password=os.getenv("CLOUD_SERVER_ACCESS_PASSWORD", os.getenv("DEMO_PASSWORD", "")),
-        vector_store_path=Path(os.getenv("VECTOR_STORE_PATH", str(DATA_DIR / "vector_store.json"))),
-        uploads_dir=Path(os.getenv("UPLOADS_DIR", str(uploads_dir))),
+        access_password=os.getenv("APP_ACCESS_PASSWORD", ""),
+        vector_store_path=_path_env("VECTOR_STORE_PATH", DATA_DIR / "vector_store.json"),
+        uploads_dir=_path_env("UPLOADS_DIR", uploads_dir),
         chunk_size=_int_env("CHUNK_SIZE", 800),
         chunk_overlap=_int_env("CHUNK_OVERLAP", 120),
     )

@@ -1,4 +1,4 @@
-"""Feishu knowledge-base RAG demo application."""
+"""Feishu knowledge-base RAG application."""
 
 __all__ = [
     "config",

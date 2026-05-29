@@ -99,10 +99,10 @@ def parse_bitable_record(raw: dict[str, Any]) -> FeishuRecord:
 
 
 class FeishuClient:
-    """Small Feishu Open Platform client for the demo app.
+    """Small Feishu Open Platform client for the application.
 
     Real deployments should grant the app only the minimum Bitable, Drive, and
-    Docs permissions required by the demo knowledge base.
+    Docs permissions required by the knowledge base.
     """
 
     def __init__(self, app_id: str, app_secret: str, base_url: str = "https://open.feishu.cn") -> None:
